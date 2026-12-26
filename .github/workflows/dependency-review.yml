@@ -7,6 +7,18 @@ on:
     branches: [main, develop]
 
 jobs:
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+
   npm-audit:
     name: npm audit (${{ matrix.pkg }})
     runs-on: ubuntu-latest
