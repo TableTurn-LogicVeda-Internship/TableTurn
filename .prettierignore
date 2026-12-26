@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+prisma/migrations
+api/agents
+api/.agents
+api/.claude
+api/.cursor
+api/.devin
+.github/workflows
