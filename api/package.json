@@ -48,6 +48,7 @@
     "@prisma/engines@7.10.1": true
   },
   "overrides": {
-    "tar": "^8.0.2"
+    "tar": "^8.0.2",
+    "effect": "3.22.1"
   }
 }
