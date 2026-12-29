@@ -3,8 +3,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { Pool } from "pg";
 import { createClient } from "redis";
+import { rateLimit } from "express-rate-limit";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 export const app = express();
 
@@ -17,6 +18,13 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   connectionTimeoutMillis: 2000,
   query_timeout: 2000,
+});
+
+const healthLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
 });
 
 pool.on("error", (error) => {
@@ -87,8 +95,8 @@ async function handleHealth(_req: express.Request, res: express.Response) {
   return res.status(healthy ? 200 : 503).json(payload);
 }
 
-app.get("/health", handleHealth);
-app.get("/api/v1/health", handleHealth);
+app.get("/health", healthLimiter, handleHealth);
+app.get("/api/v1/health", healthLimiter, handleHealth);
 
 export async function startServer() {
   try {

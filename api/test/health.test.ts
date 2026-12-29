@@ -1,8 +1,27 @@
 import request from "supertest";
+import {
+  jest,
+  describe,
+  beforeEach,
+  afterEach,
+  it,
+  expect,
+} from "@jest/globals";
 
-const mockQuery = jest.fn();
-const mockConnect = jest.fn();
-const mockRelease = jest.fn();
+type QueryResult = {
+  rows: { "?column?": number }[];
+};
+
+const mockQuery = jest.fn() as jest.MockedFunction<() => Promise<QueryResult>>;
+
+mockQuery.mockImplementation(async () => ({ rows: [] }));
+
+const mockConnect = jest.fn<() => Promise<void>>(async () => {});
+const mockRelease = jest.fn<() => void>(() => {});
+
+const mockPing = jest.fn() as jest.MockedFunction<() => Promise<string>>;
+
+mockPing.mockImplementation(async () => "PONG");
 
 jest.mock("pg", () => ({
   Pool: jest.fn().mockImplementation(() => ({
@@ -14,7 +33,6 @@ jest.mock("pg", () => ({
   })),
 }));
 
-const mockPing = jest.fn();
 jest.mock("redis", () => ({
   createClient: jest.fn().mockImplementation(() => ({
     on: jest.fn(),
@@ -32,9 +50,15 @@ describe("GET /api/v1/health", () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("returns 200 when Postgres and Redis are healthy", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [{ "?column?": 1 }] });
-    mockPing.mockResolvedValueOnce("PONG");
+    mockQuery.mockImplementationOnce(async () => ({
+      rows: [{ "?column?": 1 }],
+    }));
+    mockPing.mockImplementationOnce(async () => "PONG");
 
     const res = await request(app).get("/api/v1/health");
 
@@ -46,8 +70,12 @@ describe("GET /api/v1/health", () => {
   });
 
   it("returns 503 when Postgres fails but still checks Redis", async () => {
-    mockQuery.mockRejectedValueOnce(new Error("db down"));
-    mockPing.mockResolvedValueOnce("PONG");
+    jest.spyOn(console, "error").mockImplementation(() => {});
+
+    mockQuery.mockImplementationOnce(async () => {
+      throw new Error("db down");
+    });
+    mockPing.mockImplementationOnce(async () => "PONG");
 
     const res = await request(app).get("/api/v1/health");
 
