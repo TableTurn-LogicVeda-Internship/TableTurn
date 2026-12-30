@@ -12,10 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
+
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
@@ -51,14 +53,25 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: api/package-lock.json
-      - working-directory: api
+
+      - name: Install API dependencies
+        working-directory: api
         run: npm ci
-      - working-directory: api
+
+      - name: Generate Prisma Client
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql://app:app@localhost:5432/tableturn_test
+        run: npx prisma generate
+
+      - name: Build and test API
+        working-directory: api
         env:
           DATABASE_URL: postgresql://app:app@localhost:5432/tableturn_test
           REDIS_URL: redis://localhost:6379
