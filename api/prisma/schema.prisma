@@ -45,6 +45,7 @@ model Outlet {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
+  @@unique([companyId, id])
   @@unique([companyId, code])
   @@index([companyId])
 }
@@ -57,7 +58,7 @@ model Station {
   type      StationType
   isActive  Boolean     @default(true)
   company   Company     @relation(fields: [companyId], references: [id])
-  outlet    Outlet      @relation(fields: [outletId], references: [id])
+  outlet    Outlet      @relation(fields: [companyId, outletId], references: [companyId, id])
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -76,7 +77,7 @@ model Staff {
   role         StaffRole @default(VIEWER)
   isActive     Boolean   @default(true)
   company      Company   @relation(fields: [companyId], references: [id])
-  outlet       Outlet?   @relation(fields: [outletId], references: [id])
+  outlet       Outlet?   @relation(fields: [companyId, outletId], references: [companyId, id])
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

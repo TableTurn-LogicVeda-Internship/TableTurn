@@ -64,9 +64,10 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Create a .env file inside api/ (and web/ if needed) with your local PostgreSQL 16, Redis 7, and JWT settings:Code snippetDATABASE_URL="postgresql://user:password@localhost:5432/tableturn"
+Create a .env file inside api/ (and web/ if needed) with your local PostgreSQL 16, Redis 7, and JWT settings:
 
 ```bash
+DATABASE_URL="postgresql://user:password@localhost:5432/tableturn"
 REDIS_URL="redis://localhost:6379"
 JWT_SECRET="replace-with-a-strong-secret"
 PORT=3000
@@ -77,7 +78,7 @@ PORT=3000
 Make sure PostgreSQL 16 and Redis 7 are running locally (or via Docker).Bash# In api/
 
 ```bash
-# in api/
+# cd ..api/
 npx prisma generate
 npx prisma migrate dev
 # Start API + worker in dev mode

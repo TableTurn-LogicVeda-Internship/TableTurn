@@ -24,6 +24,8 @@ npm ci
 Copy the team's template (never commit real secrets) and set your local values:
 
 ```bash
+cp .env.example .env
+# Edit DATABASE_URL, REDIS_URL, and PORT in api/.env
 DATABASE_URL="postgresql://user:password@localhost:5432/tableturn_dev"
 REDIS_URL="redis://localhost:6379"
 PORT=5000
