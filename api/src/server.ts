@@ -39,23 +39,67 @@ redisClient.on("error", (error) => {
   console.error("Redis client error:", error);
 });
 
-async function queryPostgresWithTimeout(timeoutMs = 2000): Promise<void> {
-  const client = await pool.connect();
+async function checkPostgresHealth(
+  dbPool: Pool,
+  timeoutMs = 2000,
+): Promise<void> {
+  const client = await dbPool.connect();
+  let settled = false;
   let timer: NodeJS.Timeout | undefined;
 
-  try {
-    const timeoutPromise = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(
-          new Error(`PostgreSQL health query timed out after ${timeoutMs}ms`),
-        );
-      }, timeoutMs);
-    });
+  const finish = (callback: () => void, releaseError?: Error) => {
+    if (settled) {
+      return;
+    }
+    settled = true;
+    if (timer) {
+      clearTimeout(timer);
+    }
+    if (typeof client.removeListener === "function") {
+      client.removeListener("error", onClientError);
+    }
 
-    await Promise.race([client.query("SELECT 1"), timeoutPromise]);
+    if (releaseError) {
+      client.release(releaseError);
+    } else {
+      client.release();
+    }
+
+    callback();
+  };
+
+  const onClientError = (err: Error) => {
+    finish(() => {}, err);
+  };
+
+  if (typeof client.once === "function") {
+    client.once("error", onClientError);
+  }
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      timer = setTimeout(() => {
+        const timeoutError = new Error(
+          `PostgreSQL health query timed out after ${timeoutMs}ms`,
+        );
+        finish(() => reject(timeoutError), timeoutError);
+      }, timeoutMs);
+
+      client
+        .query("SELECT 1")
+        .then(() => {
+          finish(() => resolve());
+        })
+        .catch((err: unknown) => {
+          const queryError =
+            err instanceof Error ? err : new Error("Postgres query failed");
+          finish(() => reject(queryError), queryError);
+        });
+    });
   } finally {
-    if (timer) clearTimeout(timer);
-    client.release();
+    if (timer) {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -64,7 +108,7 @@ async function handleHealth(_req: express.Request, res: express.Response) {
   let redis: "connected" | "disconnected" = "disconnected";
 
   try {
-    await queryPostgresWithTimeout(2000);
+    await checkPostgresHealth(pool, 2000);
     database = "connected";
   } catch (error) {
     console.error("PostgreSQL health check failed:", error);
@@ -103,7 +147,7 @@ export async function startServer() {
     if (!redisClient.isOpen) {
       await redisClient.connect();
     }
-    await queryPostgresWithTimeout(3000);
+    await checkPostgresHealth(pool, 3000);
 
     return app.listen(PORT, () => {
       console.log(`TableTurn API running on port ${PORT}`);
